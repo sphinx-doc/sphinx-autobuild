@@ -82,7 +82,14 @@ def main(argv=()):
     ]
     ignore_dirs = list(filter(None, ignore_dirs))
     ignore_handler = IgnoreFilter(ignore_dirs, args.re_ignore)
-    app = _create_app(watch_dirs, ignore_handler, builder, serve_dir, url_host)
+    app = _create_app(
+        watch_dirs,
+        ignore_handler,
+        builder,
+        serve_dir,
+        url_host,
+        watch_step=args.watch_step,
+    )
 
     if not args.no_initial_build:
         show_message("Starting initial build")
@@ -121,8 +128,12 @@ async def serve_and_open_browser_once_serving(server, url_host, browser_delay):
                 browser_task.cancel()
 
 
-def _create_app(watch_dirs, ignore_handler, builder, out_dir, url_host):
-    watcher = RebuildServer(watch_dirs, ignore_handler, change_callback=builder)
+def _create_app(
+    watch_dirs, ignore_handler, builder, out_dir, url_host, *, watch_step=None
+):
+    watcher = RebuildServer(
+        watch_dirs, ignore_handler, change_callback=builder, watch_step=watch_step
+    )
 
     return Starlette(
         routes=[
@@ -145,6 +156,9 @@ def _parse_args(argv):
     # Parse a second time with just our parser
     parser = _get_parser()
     args, build_args = parser.parse_known_args(argv.copy())
+    # Keep the interval within watchfiles' default debounce window.
+    if args.watch_step is not None and not 1 <= args.watch_step <= 1600:
+        parser.error("--watch-step must be between 1 and 1600 milliseconds")
 
     # Copy needed settings
     args.sourcedir = Path(sphinx_args.sourcedir).resolve(strict=True)
@@ -255,6 +269,12 @@ def _add_autobuild_arguments(parser):
         default=[],
         help="additional directories to watch",
         dest="additional_watched_dirs",
+    )
+    group.add_argument(
+        "--watch-step",
+        type=int,
+        metavar="MS",
+        help="wait for further file changes before rebuilding (1-1600 ms, default 50)",
     )
     group.add_argument(
         "--pre-build",

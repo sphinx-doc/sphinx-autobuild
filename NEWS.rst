@@ -4,6 +4,7 @@ Changelog
 unreleased
 ----------
 
+* Add ``--watch-step`` to group file changes that would trigger separate rebuilds.
 * Wait until the server is listening before opening the browser, and apply ``--delay`` after the server is ready (which now defaults to 0).
 * Set ``Cache-Control`` header to ```no-cache``` for served files.
 

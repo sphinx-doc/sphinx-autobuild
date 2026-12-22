@@ -66,6 +66,7 @@ which can seen by running ``sphinx-autobuild --help``:
      --open-browser        open the browser after building documentation
      --delay DELAY         how long to wait before opening the browser
      --watch DIR           additional directories to watch
+     --watch-step MS       wait for further file changes before rebuilding (1-1600 ms, default 50)
      --pre-build COMMAND   additional command(s) to run prior to building the documentation
      --post-build COMMAND  additional command(s) to run after building the documentation
 
@@ -109,6 +110,20 @@ Passing ``--port=0`` will enable this behaviour.
 
 Workflow suggestions
 ====================
+
+Grouping changes from a single save
+-----------------------------------
+
+Some editors delete a file and recreate it when saving.
+On a slow filesystem, these events can trigger two builds.
+The following command gives the watcher more time to group related changes.
+
+.. code-block:: bash
+
+   sphinx-autobuild docs docs/_build/html --watch-step 250
+
+This increases the interval between checks for further changes
+from 50 to 250 milliseconds, so rebuilds may start a little later.
 
 Working on a Sphinx HTML theme
 ------------------------------
