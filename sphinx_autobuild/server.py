@@ -24,10 +24,13 @@ class RebuildServer:
         paths: list[os.PathLike[str]],
         ignore_filter: IgnoreFilter,
         change_callback: Callable[[Sequence[Path]], None],
+        *,
+        watch_step: int | None = None,
     ) -> None:
         self.paths = [Path(path).resolve(strict=True) for path in paths]
         self.ignore = ignore_filter
         self.change_callback = change_callback
+        self.watch_options = {} if watch_step is None else {"step": watch_step}
         self.flag = asyncio.Event()
         self.should_exit = asyncio.Event()
 
@@ -52,6 +55,7 @@ class RebuildServer:
         async for changes in watchfiles.awatch(
             *self.paths,
             watch_filter=lambda _, path: not self.ignore(path),
+            **self.watch_options,
         ):
             changed_paths = [Path(path).resolve() for (_, path) in changes]
             with ProcessPoolExecutor() as pool:
